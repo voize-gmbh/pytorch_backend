@@ -32,6 +32,9 @@
 namespace {
 std::once_flag pytorch_interop_threads_flag;
 std::once_flag pytorch_intraop_threads_flag;
+
+// Default forward method to call on PyTorch modules
+const std::string DEFAULT_MODULE_METHOD_NAME = "forward";
 }  // namespace
 
 namespace triton::backend::pytorch {
@@ -42,7 +45,8 @@ ModelState::ModelState(TRITONBACKEND_Model* triton_model)
       enable_cache_cleaning_(false), enable_weight_sharing_(false),
       enable_tensor_fuser_pair_({false, true}),
       enable_jit_profiling_pair_({false, true}),
-      enable_jit_executor_pair_({false, true})
+      enable_jit_executor_pair_({false, true}),
+      module_method_name_(DEFAULT_MODULE_METHOD_NAME),
 {
 }
 
@@ -266,6 +270,12 @@ ModelState::ModelOutputs()
   return model_outputs_;
 }
 
+const std::string&
+ModelState::ModuleMethodName() const
+{
+  return module_method_name_;
+}
+
 TRITONSERVER_Error*
 ModelState::ParseParameters()
 {
@@ -486,6 +496,30 @@ ModelState::ParseParameters()
              " for model instance '" + Name() + "'")
                 .c_str());
       }
+    }
+
+    // If 'MODULE_METHOD_NAME' is not present in 'parameters' then
+    // 'module_method_name_' is set to 'DEFAULT_MODULE_METHOD_NAME' ('forward').
+    std::string module_method_name = DEFAULT_MODULE_METHOD_NAME;
+    err = GetParameterValue(params, "MODULE_METHOD_NAME", &module_method_name);
+    if (err != nullptr) {
+      if (TRITONSERVER_ErrorCode(err) != TRITONSERVER_ERROR_NOT_FOUND) {
+        return err;
+      } else {
+        LOG_MESSAGE(
+            TRITONSERVER_LOG_INFO,
+            (std::string("module_method_name is not specified") +
+             " for model instance '" + Name() + "'")
+                .c_str());
+        TRITONSERVER_ErrorDelete(err);
+      }
+    } else {
+      module_method_name_ = module_method_name;
+      LOG_MESSAGE(
+          TRITONSERVER_LOG_INFO,
+          (std::string("module_method_name is ") + module_method_name_ +
+           " for model instance '" + Name() + "'")
+              .c_str());
     }
   }
 

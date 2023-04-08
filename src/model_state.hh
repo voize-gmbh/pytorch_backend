@@ -91,6 +91,10 @@ class ModelState : public triton::backend::BackendModel {
   // that the backend must return the output state to the client too.
   std::map<std::string, std::pair<int64_t, int64_t>> model_outputs_;
 
+  // Method to call on PyTorch Module.
+  // Defaults to DEFAULT_MODULE_METHOD_NAME.
+  std::string module_method_name_;
+
  public:
   virtual ~ModelState() = default;
 
@@ -119,6 +123,7 @@ class ModelState : public triton::backend::BackendModel {
       std::shared_ptr<torch::jit::script::Module>* torch_model);
 
   const std::map<std::string, std::pair<int64_t, int64_t>>& ModelOutputs();
+  const std::string& ModuleMethodName() const;
 
  private:
   ModelState(TRITONBACKEND_Model* triton_model);
