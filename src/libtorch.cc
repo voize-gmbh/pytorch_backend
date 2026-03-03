@@ -96,6 +96,12 @@ TRITONBACKEND_ModelInitialize(TRITONBACKEND_Model* model)
        std::to_string(version) + ")")
           .c_str());
 
+  // hardcode `torch.backends.quantized.engine = "qnnpack"` here
+  at::globalContext().setQEngine(at::QEngine::QNNPACK);
+  LOG_MESSAGE(
+      TRITONSERVER_LOG_INFO,
+      (std::string("TRITONBACKEND_ModelInitialize: Using QNNPACK backend for quantization (if required by model)")).c_str());
+
   // Create a ModelState object and associate it with the
   // TRITONBACKEND_Model.
   ModelState* model_state;
