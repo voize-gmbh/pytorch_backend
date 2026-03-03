@@ -46,7 +46,7 @@ ModelState::ModelState(TRITONBACKEND_Model* triton_model)
       enable_tensor_fuser_pair_({false, true}),
       enable_jit_profiling_pair_({false, true}),
       enable_jit_executor_pair_({false, true}),
-      module_method_name_(DEFAULT_MODULE_METHOD_NAME),
+      module_method_name_(DEFAULT_MODULE_METHOD_NAME)
 {
 }
 
